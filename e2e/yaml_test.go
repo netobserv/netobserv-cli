@@ -156,7 +156,7 @@ func TestFlowFiltersYAML(t *testing.T) {
 			assert.True(t, dirExists("output"))
 			yamlPath := findGeneratedYAML(t, "output", "flows_capture")
 			docs := splitYAMLDocs(t, yamlPath)
-			require.Len(t, docs, 10)
+			require.Len(t, docs, 11)
 
 			ns := findDocByKind(t, docs, "Namespace")
 			assert.Equal(t, "netobserv-cli", metadataField(t, ns, "name"))
@@ -206,7 +206,7 @@ func TestPacketFiltersYAML(t *testing.T) {
 			assert.True(t, dirExists("output"))
 			yamlPath := findGeneratedYAML(t, "output", "packets_capture")
 			docs := splitYAMLDocs(t, yamlPath)
-			require.Len(t, docs, 10)
+			require.Len(t, docs, 11)
 
 			ds := decodeDaemonSet(t, docs)
 			filters := flowFilters(t, ds)
