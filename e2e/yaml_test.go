@@ -332,8 +332,8 @@ func TestAgentPrivilegesYAML(t *testing.T) {
 		{
 			name:       "privileged implies secondary networks",
 			args:       []string{"flows", "--privileged"},
-			expected:   []string{`privileged: true`},
-			unexpected: []string{"ENABLE_SECONDARY_NETWORKS"},
+			expected:   []string{`privileged: true`, "ENABLE_SECONDARY_NETWORKS"},
+			unexpected: []string{},
 		},
 		{
 			name:       "all features enable privilege",

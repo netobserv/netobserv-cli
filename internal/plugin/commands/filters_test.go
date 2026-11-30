@@ -12,6 +12,17 @@ import (
 	"github.com/netobserv/network-observability-cli/internal/plugin/manifests/agent"
 )
 
+func TestValidateRemainingArgsRejectsUnknownOptions(t *testing.T) {
+	cmd := newFlowsCommand("oc netobserv", []string{"--protcol=TCP"})
+	err := validateRemainingArgs(cmd, []string{"--protcol=TCP"})
+	assert.EqualError(t, err, `unknown option "--protcol=TCP"`)
+}
+
+func TestValidateRemainingArgsAcceptsKnownOptions(t *testing.T) {
+	cmd := newFlowsCommand("oc netobserv", []string{"--log-level=debug"})
+	assert.NoError(t, validateRemainingArgs(cmd, []string{"--log-level=debug"}))
+}
+
 func TestSplitFilterArgs(t *testing.T) {
 	groups, queries, rest := splitFilterArgs([]string{
 		"--protocol=TCP", "--port=8080", "or", "--protocol=UDP",

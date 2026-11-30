@@ -39,6 +39,7 @@ func handleFlowKey(event *tcell.EventKey) *tcell.EventKey {
 	switch event.Key() {
 	case tcell.KeyCtrlC:
 		log.Info("Ctrl-C pressed, exiting program.")
+		stopCapture()
 		if ui.App != nil {
 			ui.App.Stop()
 		}

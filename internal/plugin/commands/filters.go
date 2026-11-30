@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	agentconfig "github.com/netobserv/netobserv-ebpf-agent/pkg/config"
+	"github.com/spf13/cobra"
 
 	"github.com/netobserv/network-observability-cli/internal/plugin/manifests/agent"
 )
@@ -83,6 +84,26 @@ func splitFilterArgs(args []string) (groups [][]filterToken, queries []string, r
 		}
 	}
 	return groups, queries, rest
+}
+
+// validateRemainingArgs checks the arguments intentionally left for Cobra after
+// the custom filter parser. Cobra's unknown-flag whitelist is required for the
+// filter DSL, but otherwise would silently discard misspelled options.
+func validateRemainingArgs(cmd *cobra.Command, args []string) error {
+	_, _, rest := splitFilterArgs(args)
+	for _, arg := range rest {
+		if !strings.HasPrefix(arg, "-") || arg == "-" {
+			continue
+		}
+		name := strings.TrimLeft(arg, "-")
+		if name == "" {
+			continue
+		}
+		if name, _, _ = strings.Cut(name, "="); cmd.Flags().Lookup(name) == nil && cmd.PersistentFlags().Lookup(name) == nil {
+			return fmt.Errorf("unknown option %q", arg)
+		}
+	}
+	return nil
 }
 
 // applyFilterGroups replaces parse_args' handling of filter_* options and the bare `or` token.

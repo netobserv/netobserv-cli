@@ -32,6 +32,9 @@ func newMetricsCommand(pluginName string, rawArgs []string) *cobra.Command {
 			if positionalHelpRequested(args) {
 				return cmd.Help()
 			}
+			if err := validateRemainingArgs(cmd, rawArgs); err != nil {
+				return err
+			}
 			global.applyDefaults()
 			if err := capOpts.validate("metrics"); err != nil {
 				return err
@@ -47,7 +50,7 @@ func newMetricsCommand(pluginName string, rawArgs []string) *cobra.Command {
 				return err
 			}
 			if privileged {
-				builder.EnablePrivileged()
+				builder.EnableSecondaryNetworks()
 			}
 
 			groups, queries, _ := splitFilterArgs(rawArgs)
