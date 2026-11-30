@@ -49,6 +49,19 @@ func (b *Builder) EnableNetworkEvents() {
 	b.enableFeature(sharedcapture.NetworkEvents)
 }
 
+// EnableSecondaryNetworks enables capture from secondary network namespaces.
+func (b *Builder) EnableSecondaryNetworks() {
+	b.EnablePrivileged()
+	c := b.container()
+	if c.SecurityContext.Capabilities == nil {
+		c.SecurityContext.Capabilities = &corev1.Capabilities{}
+	}
+	if !hasCapability(c.SecurityContext.Capabilities.Add, "SYS_ADMIN") {
+		c.SecurityContext.Capabilities.Add = append(c.SecurityContext.Capabilities.Add, "SYS_ADMIN")
+	}
+	b.enableFeature(sharedcapture.SecondaryNetworks)
+}
+
 // EnablePacketTranslation replaces the --enable_pkt_translation branch of parse_args.
 func (b *Builder) EnablePacketTranslation() {
 	b.enableFeature(sharedcapture.PacketTranslation)
@@ -63,6 +76,38 @@ func (b *Builder) enableFeature(feature sharedcapture.Feature) {
 	if name, ok := sharedcapture.FeatureEnvName(feature); ok {
 		b.setEnv(name, "true")
 	}
+	b.addFeatureHostMounts(feature)
+}
+
+func (b *Builder) addFeatureHostMounts(feature sharedcapture.Feature) {
+	type featureMount struct {
+		name      string
+		path      string
+		typeValue corev1.HostPathType
+	}
+	var mounts []featureMount
+	switch feature {
+	case sharedcapture.PacketDrop:
+		mounts = []featureMount{{"bpf-kernel-debug", "/sys/kernel/debug", corev1.HostPathDirectory}}
+	case sharedcapture.NetworkEvents, sharedcapture.UDNMapping:
+		mounts = []featureMount{
+			{"var-run-ovn", "/var/run/ovn-ic", corev1.HostPathDirectoryOrCreate},
+			{"var-run-ovs", "/var/run/openvswitch", corev1.HostPathDirectoryOrCreate},
+			{"var-run-netns", "/var/run/netns", corev1.HostPathDirectory},
+		}
+	case sharedcapture.SecondaryNetworks:
+		mounts = []featureMount{{"var-run-netns", "/var/run/netns", corev1.HostPathDirectory}}
+	}
+	spec := &b.ds.Spec.Template.Spec
+	c := b.container()
+	for _, mount := range mounts {
+		if hasVolume(spec.Volumes, mount.name) {
+			continue
+		}
+		propagation := corev1.MountPropagationHostToContainer
+		spec.Volumes = append(spec.Volumes, corev1.Volume{Name: mount.name, VolumeSource: corev1.VolumeSource{HostPath: &corev1.HostPathVolumeSource{Path: mount.path, Type: ptr.To(mount.typeValue)}}})
+		c.VolumeMounts = append(c.VolumeMounts, corev1.VolumeMount{Name: mount.name, MountPath: mount.path, MountPropagation: &propagation})
+	}
 }
 
 // EnableAll replaces the --enable_all branch of parse_args: every flows/metrics feature flag
@@ -75,6 +120,7 @@ func (b *Builder) EnableAll() error {
 	if err := b.EnableUDNMapping(); err != nil {
 		return err
 	}
+	b.EnableSecondaryNetworks()
 	b.EnablePacketTranslation()
 	b.EnableIPSecTracking()
 	return nil

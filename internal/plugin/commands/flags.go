@@ -45,6 +45,7 @@ type flowMetricsFlags struct {
 	enableRTT            bool
 	enableNetworkEvents  bool
 	enableUDNMapping     bool
+	enableSecondary      bool
 	enablePktTranslation bool
 	enableIPSec          bool
 	enableAll            bool
@@ -60,6 +61,7 @@ func registerFlowMetricsFlags(cmd *cobra.Command, f *flowMetricsFlags) {
 	flags.BoolVar(&f.enableRTT, "enable_rtt", false, "Enable TCP RTT tracking")
 	flags.BoolVar(&f.enableNetworkEvents, "enable_network_events", false, "Enable network events monitoring (requires OpenShift 4.19+)")
 	flags.BoolVar(&f.enableUDNMapping, "enable_udn_mapping", false, "Enable User Defined Network mapping (requires OpenShift 4.18+)")
+	flags.BoolVar(&f.enableSecondary, "enable_secondary_networks", false, "Enable secondary network capture")
 	flags.BoolVar(&f.enablePktTranslation, "enable_pkt_translation", false, "Enable packet translation tracking")
 	flags.BoolVar(&f.enableIPSec, "enable_ipsec", false, "Enable IPsec tracking")
 	flags.BoolVar(&f.enableAll, "enable_all", false, "Enable every optional feature above")
@@ -120,6 +122,9 @@ func (f *flowMetricsFlags) apply(b *agent.Builder) ([]versionRequirement, []stri
 			return nil, nil, err
 		}
 		reqs = append(reqs, versionRequirement{feature: "UDN mapping", minVersion: "4.18.0"})
+	}
+	if f.enableSecondary {
+		b.EnableSecondaryNetworks()
 	}
 	if f.enablePktTranslation {
 		b.EnablePacketTranslation()

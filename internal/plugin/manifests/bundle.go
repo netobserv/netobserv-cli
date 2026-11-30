@@ -62,11 +62,12 @@ func BuildRBACBundle(namespace string, openShift bool) ([]runtime.Object, error)
 			ObjectMeta:               metav1.ObjectMeta{Name: "netobserv-cli"},
 			AllowHostDirVolumePlugin: true,
 			AllowHostNetwork:         true,
+			AllowHostPID:             true,
 			AllowPrivilegedContainer: true,
 			RunAsUser:                securityv1.RunAsUserStrategyOptions{Type: securityv1.RunAsUserStrategyRunAsAny},
 			SELinuxContext:           securityv1.SELinuxContextStrategyOptions{Type: securityv1.SELinuxStrategyRunAsAny},
 			Users:                    []string{"system:serviceaccount:" + namespace + ":netobserv-cli"},
-			AllowedCapabilities:      []corev1.Capability{"BPF", "PERFMON", "NET_ADMIN"},
+			AllowedCapabilities:      []corev1.Capability{"BPF", "PERFMON", "NET_ADMIN", "SYS_ADMIN", "SYS_PTRACE"},
 		}
 		objects = append(objects[:4], append([]runtime.Object{scc}, objects[4:]...)...)
 	}

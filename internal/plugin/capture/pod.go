@@ -44,6 +44,17 @@ type CollectorPodOptions struct {
 
 // CreateCollectorPod replaces `oc run collector --overrides=<json>`.
 func CreateCollectorPod(ctx context.Context, client *k8sclient.Client, opts *CollectorPodOptions) (*corev1.Pod, error) {
+	pod := BuildCollectorPod(opts)
+	created, err := client.Clientset.CoreV1().Pods(opts.Namespace).Create(ctx, pod, metav1.CreateOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("cannot create collector pod: %w", err)
+	}
+	return created, nil
+}
+
+// BuildCollectorPod returns the collector Pod manifest without applying it.
+// It is used by --yaml as well as the live capture path.
+func BuildCollectorPod(opts *CollectorPodOptions) *corev1.Pod {
 	pullPolicy := opts.PullPolicy
 	if pullPolicy == "" {
 		pullPolicy = corev1.PullAlways
@@ -83,9 +94,5 @@ func CreateCollectorPod(ctx context.Context, client *k8sclient.Client, opts *Col
 		})
 	}
 
-	created, err := client.Clientset.CoreV1().Pods(opts.Namespace).Create(ctx, pod, metav1.CreateOptions{})
-	if err != nil {
-		return nil, fmt.Errorf("cannot create collector pod: %w", err)
-	}
-	return created, nil
+	return pod
 }

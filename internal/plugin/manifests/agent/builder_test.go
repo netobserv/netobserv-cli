@@ -92,6 +92,22 @@ func TestEnablePacketDropsSetsPrivileged(t *testing.T) {
 	assert.True(t, *sc.AllowPrivilegeEscalation)
 }
 
+func TestFeatureHostMountsAreAddedOnce(t *testing.T) {
+	b := newFlowsBuilder(t)
+	b.EnablePacketDrops()
+	b.EnableNetworkEvents()
+	b.EnableSecondaryNetworks()
+	ds, err := b.Build()
+	require.NoError(t, err)
+
+	for _, name := range []string{"bpf-kernel-debug", "var-run-ovn", "var-run-ovs", "var-run-netns"} {
+		assert.Equal(t, 1, countVolumes(ds.Spec.Template.Spec.Volumes, name), "volume %s", name)
+		assert.Equal(t, 1, countVolumeMounts(ds.Spec.Template.Spec.Containers[0].VolumeMounts, name), "mount %s", name)
+	}
+	assert.Equal(t, "true", envValue(t, ds, "ENABLE_SECONDARY_NETWORKS"))
+	assert.Contains(t, ds.Spec.Template.Spec.Containers[0].SecurityContext.Capabilities.Add, corev1.Capability("SYS_ADMIN"))
+}
+
 func TestEnableDNSTrackingDoesNotTouchPrivileged(t *testing.T) {
 	b := newFlowsBuilder(t)
 	b.EnableDNSTracking()

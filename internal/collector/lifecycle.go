@@ -11,9 +11,20 @@ import (
 )
 
 var captureOutputFinalizer func()
+var captureStopper func()
 
 func setCaptureOutputFinalizer(finalizer func()) {
 	captureOutputFinalizer = finalizer
+}
+
+func setCaptureStopper(stopper func()) {
+	captureStopper = stopper
+}
+
+func stopCapture() {
+	if captureStopper != nil {
+		captureStopper()
+	}
 }
 
 func printBanner() {

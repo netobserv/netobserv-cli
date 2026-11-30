@@ -36,6 +36,9 @@ Filters accepted: --direction, --cidr, --protocol, --sport, --dport, --port,
 			if positionalHelpRequested(args) {
 				return cmd.Help()
 			}
+			if err := validateRemainingArgs(cmd, rawArgs); err != nil {
+				return err
+			}
 			global.applyDefaults()
 			if err := capOpts.validate("flows"); err != nil {
 				return err
@@ -51,7 +54,7 @@ Filters accepted: --direction, --cidr, --protocol, --sport, --dport, --port,
 				return err
 			}
 			if privileged {
-				builder.EnablePrivileged()
+				builder.EnableSecondaryNetworks()
 			}
 
 			groups, queries, _ := splitFilterArgs(rawArgs)
