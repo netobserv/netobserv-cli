@@ -49,6 +49,18 @@ func runFlowCapture(_ *cobra.Command, _ []string) {
 
 func startFlowCollector() { //nolint:cyclop
 	utils.InitExitChannel()
+	done := make(chan struct{})
+	var stopOnce sync.Once
+	setCaptureStopper(func() {
+		stopOnce.Do(func() {
+			if utils.ExitChannel() != nil {
+				utils.CloseExitChannel()
+			}
+		})
+		<-done
+	})
+	defer setCaptureStopper(nil)
+	defer close(done)
 	if len(filename) > 0 {
 		log.Debugf("Starting Flow Capture for %s...", filename)
 	} else {

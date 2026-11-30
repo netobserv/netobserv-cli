@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	flpapi "github.com/netobserv/flowlogs-pipeline/pkg/api"
+	sharedcapture "github.com/netobserv/netobserv-operator/pkg/capture"
 )
 
 // EnableUDNMapping replaces the --enable_udn_mapping branch of parse_args: marks the DaemonSet
@@ -25,6 +26,7 @@ func (b *Builder) EnableUDNMapping() error {
 	}
 
 	b.setEnv(envUDNMapping, "true")
+	b.addFeatureHostMounts(sharedcapture.UDNMapping)
 	return nil
 }
 

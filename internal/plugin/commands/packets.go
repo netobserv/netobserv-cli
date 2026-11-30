@@ -34,6 +34,9 @@ At least one flow filter is required, to avoid high resource consumption. See
 			if positionalHelpRequested(args) {
 				return cmd.Help()
 			}
+			if err := validateRemainingArgs(cmd, rawArgs); err != nil {
+				return err
+			}
 			global.applyDefaults()
 			if err := capOpts.validate("packets"); err != nil {
 				return err

@@ -36,3 +36,13 @@ func TestPacketCaptureIdleDeadlineFlushesFile(t *testing.T) {
 	_, _, err = r.ReadPacketData()
 	assert.ErrorIs(t, err, io.EOF)
 }
+
+func TestStopCaptureWaitsForCollectorStopper(t *testing.T) {
+	old := captureStopper
+	t.Cleanup(func() { captureStopper = old })
+	called := false
+	setCaptureStopper(func() { called = true })
+
+	stopCapture()
+	assert.True(t, called)
+}

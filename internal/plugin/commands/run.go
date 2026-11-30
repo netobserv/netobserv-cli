@@ -136,6 +136,7 @@ func (r *captureRun) validateCluster() error {
 // prepareBuilder replaces the handful of edit_manifest calls setup() makes itself (as opposed to
 // parse_args' flag-driven ones, already applied by the caller): node selector, TLS, subnets.
 func (r *captureRun) prepareBuilder() error {
+	r.builder.SetLogLevel(r.capOpts.logLevel)
 	if r.capOpts.nodeSelector != "" {
 		key, value := splitNodeSelector(r.capOpts.nodeSelector)
 		r.builder.SetNodeSelector(key, value)
@@ -210,6 +211,20 @@ func (r *captureRun) applyManifests(namespaceObj *corev1.Namespace, rbacBundle [
 	if r.kind.HasCollector() {
 		if err := r.applyCollectorService(); err != nil {
 			return err
+		}
+		if r.capOpts.outputYAML {
+			inPodArgs := buildInPodArgs(r.kind, r.capOpts, r.global.namespace, buildOptionString(r.rawArgs))
+			pod := plugincapture.BuildCollectorPod(&plugincapture.CollectorPodOptions{
+				Namespace:      r.global.namespace,
+				Image:          r.global.collectorImage,
+				PullPolicy:     corev1.PullPolicy(r.global.pullPolicy),
+				ServiceAccount: "netobserv-cli",
+				Command:        []string{"bash", "-c", shellQuoteJoin(inPodArgs) + " && sleep infinity"},
+				TLSEnabled:     r.tls,
+			})
+			if err := r.sink.Apply(r.ctx, pod); err != nil {
+				return err
+			}
 		}
 	}
 	if r.kind == sharedcapture.Metrics {
