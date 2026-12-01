@@ -109,4 +109,3 @@ jobs:
           draft: true
           prerelease: false
           files: ./release-assets/*
-          body: Edit to remove this content, click on 'generate release notes' above and publish. It will trigger the krew-release-bot.
