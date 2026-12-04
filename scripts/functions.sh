@@ -961,6 +961,71 @@ function defaultValue() {
   fi
 }
 
+# Flags that require a value (--key value or --key=value). Boolean/optional flags are
+# intentionally omitted so bare forms like --drops and --background keep working.
+VALUE_REQUIRED_FLAGS=(
+  action cidr direction dport dport_range dports
+  exclude_interfaces icmp_code icmp_type include_list interfaces
+  log-level max-bytes max-time node-selector
+  peer_cidr peer_ip port port_range ports
+  protocol query sampling
+  sport sport_range sports
+  tcp_flags
+  tls_plaintext_min_bytes tls_plaintext_preview_bytes tls_process_allowlist
+)
+
+function is_value_required_flag() {
+  local name="$1"
+  local f
+  for f in "${VALUE_REQUIRED_FLAGS[@]}"; do
+    if [[ "$f" == "$name" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Rewrite "--key value" into "--key=value" for value-required flags so parse_args and the
+# collector optionStr both accept the usual CLI space-separated syntax (OCPBUGS-148312).
+function normalize_options() {
+  local -a raw=("${options[@]}")
+  local -a normalized=()
+  local i=0
+  local opt name next
+
+  while [[ $i -lt ${#raw[@]} ]]; do
+    opt="${raw[$i]}"
+    if [[ "$opt" != --* ]]; then
+      normalized+=("$opt")
+      i=$((i + 1))
+      continue
+    fi
+
+    if [[ "$opt" == *=* ]]; then
+      normalized+=("$opt")
+      i=$((i + 1))
+      continue
+    fi
+
+    name="${opt#--}"
+    if is_value_required_flag "$name"; then
+      next="${raw[$((i + 1))]:-}"
+      if [[ -z "$next" || "$next" == --* || "$next" == "or" ]]; then
+        echo "missing value for --$name" >&2
+        exit 1
+      fi
+      normalized+=("--${name}=${next}")
+      i=$((i + 2))
+      continue
+    fi
+
+    normalized+=("$opt")
+    i=$((i + 1))
+  done
+
+  options=("${normalized[@]}")
+}
+
 function waitDaemonset(){
     # In E2E test mode, skip waiting here as Go tests handle it via isDaemonsetReady()
     if [[ "$isE2E" = true ]]; then
@@ -1188,6 +1253,9 @@ function warn_plaintext_peer_scope() {
 }
 
 function parse_args() {
+  # Accept both --key=value and --key value before key/value splitting.
+  normalize_options
+
   # Iterate through the command-line arguments
   for option in "${options[@]}"; do
     key="${option%%=*}"
