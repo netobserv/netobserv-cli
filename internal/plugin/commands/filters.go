@@ -99,8 +99,10 @@ func validateRemainingArgs(cmd *cobra.Command, args []string) error {
 		if name == "" {
 			continue
 		}
-		if name, _, _ = strings.Cut(name, "="); cmd.Flags().Lookup(name) == nil && cmd.PersistentFlags().Lookup(name) == nil {
-			return fmt.Errorf("unknown option %q", arg)
+		if name, _, _ = strings.Cut(name, "="); cmd.Flags().Lookup(name) == nil && cmd.PersistentFlags().Lookup(name) == nil && cmd.InheritedFlags().Lookup(name) == nil {
+			if len(name) != 1 || (cmd.Flags().ShorthandLookup(name) == nil && cmd.PersistentFlags().ShorthandLookup(name) == nil && cmd.InheritedFlags().ShorthandLookup(name) == nil) {
+				return fmt.Errorf("unknown option %q", arg)
+			}
 		}
 	}
 	return nil

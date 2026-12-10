@@ -23,6 +23,14 @@ func TestValidateRemainingArgsAcceptsKnownOptions(t *testing.T) {
 	assert.NoError(t, validateRemainingArgs(cmd, []string{"--log-level=debug"}))
 }
 
+func TestValidateRemainingArgsAcceptsKnownShorthandOptions(t *testing.T) {
+	root := NewRootCommand("oc-netobserv", "test")
+	cmd, _, err := root.Find([]string{"flows"})
+	require.NoError(t, err)
+	assert.NoError(t, validateRemainingArgs(cmd, []string{"-n", "capture"}))
+	assert.NoError(t, validateRemainingArgs(cmd, []string{"-n=capture"}))
+}
+
 func TestSplitFilterArgs(t *testing.T) {
 	groups, queries, rest := splitFilterArgs([]string{
 		"--protocol=TCP", "--port=8080", "or", "--protocol=UDP",
