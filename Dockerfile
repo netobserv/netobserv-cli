@@ -15,13 +15,17 @@ COPY go.mod go.mod
 COPY go.sum go.sum
 COPY vendor/ vendor/
 
-# Build the in-pod collector/agent binary
-RUN GOARCH=$TARGETARCH go build -ldflags "$LDFLAGS" -mod vendor -a -o build/network-observability-cli ./cmd/collector
+# Build the in-pod collector/agent binary.
+# -p 2 bounds build parallelism: CI image builds run in pods limited to 4Gi memory,
+# and unbounded parallelism (one compile per visible core) gets the compiler
+# OOM-killed on many-core nodes — the go-sqlite3 cgo compile alone needs ~1.5Gi.
+RUN GOARCH=$TARGETARCH go build -p 2 -ldflags "$LDFLAGS" -mod vendor -a -o build/network-observability-cli ./cmd/collector
 
 # Also build the client plugin (oc/kubectl-netobserv) and embed it in the image so users without
 # access to the GitHub release/krew can `oc cp` it out of a running pod. internal/plugin/manifests'
 # go:embed'd res/ directory is already present under internal/, copied above.
-RUN CGO_ENABLED=0 GOARCH=$TARGETARCH go build -ldflags "$LDFLAGS" -mod vendor -a -o build/oc-netobserv ./cmd/plugin && \
+# Same -p 2 bound: unbounded client-go compiles get OOM-killed in CI the same way.
+RUN CGO_ENABLED=0 GOARCH=$TARGETARCH go build -p 2 -ldflags "$LDFLAGS" -mod vendor -a -o build/oc-netobserv ./cmd/plugin && \
     cp build/oc-netobserv build/kubectl-netobserv
 
 # Prepare output dir
